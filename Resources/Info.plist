@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Glance Switch</string>
+    <key>CFBundleDisplayName</key>
+    <string>Glance Switch</string>
+    <key>CFBundleIdentifier</key>
+    <string>app.glanceswitch.GlanceSwitch</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>GlanceSwitch</string>
+
+    <!-- Menu-bar-only agent: no Dock icon, no app switcher entry. -->
+    <key>LSUIElement</key>
+    <true/>
+
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+
+    <!-- Shown by macOS on the camera permission prompt (See stage). -->
+    <key>NSCameraUsageDescription</key>
+    <string>Glance Switch watches which screen you're facing, entirely on-device, so it can move keyboard focus there. No video is recorded or uploaded.</string>
+
+    <key>NSHumanReadableCopyright</key>
+    <string>Glance Switch</string>
+</dict>
+</plist>

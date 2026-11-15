@@ -1,7 +1,7 @@
 {
-  "name": "demo-repo",
+  "name": "GlanceSwitch",
   "version": "0.2.0",
-  "description": "A sample package.json",
+  "description": "Switches keyboard focus to the screen you are looking at",
   "dependencies": {
     "@primer/css": "17.0.1"
   },

@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+*.resolved
+!Package.resolved
+
+# Build output
+build/
+DerivedData/
+
+# Xcode
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+*.xcuserstate
+
+# Node
+node_modules/
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Logs & env
+*.log
+.env
+.env.*
