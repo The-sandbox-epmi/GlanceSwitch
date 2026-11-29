@@ -1,6 +1,6 @@
-import Vision
 import AVFoundation
 import Foundation
+import Vision
 
 public protocol PoseEstimatorDelegate: AnyObject {
     func poseEstimator(_ estimator: PoseEstimator, didProduce sample: PoseSample)
@@ -22,9 +22,8 @@ public final class PoseEstimator: CameraCaptureControllerDelegate {
         let request = VNDetectFaceRectanglesRequest()
         request.revision = VNDetectFaceRectanglesRequestRevision3
 
-        let orientation = CGImagePropertyOrientation.up
         do {
-            try sequenceHandler.perform([request], on: pixelBuffer, orientation: orientation)
+            try sequenceHandler.perform([request], on: pixelBuffer, orientation: .up)
         } catch {
             return
         }

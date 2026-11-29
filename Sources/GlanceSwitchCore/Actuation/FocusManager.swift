@@ -1,18 +1,10 @@
-import ApplicationServices
 import AppKit
+import ApplicationServices
 import Foundation
 
 /// Type: turns a committed Match/Stability decision ("switch to this display") into an
-/// actual focus change via the Accessibility API. This is the fleshed-out version of the
-/// page's sketch:
-///
-///   func focus(_ display: Display) {
-///       let w = lastWindow[display.id]
-///       raise(w)
-///   }
-///
-/// with window-memory lookup, pointer-follows-focus, and whole-window-vs-pane targeting
-/// layered on.
+/// actual focus change via the Accessibility API: raises the last window used on that
+/// display, then applies pointer-follows-focus and whole-window-vs-pane targeting.
 public final class FocusManager {
     private let registry: WindowRegistry
     private let settings: SettingsStore
@@ -30,8 +22,7 @@ public final class FocusManager {
             return false
         }
 
-        let raised = AccessibilityBridge.raise(window: window, ownerPID: pid)
-        guard raised else { return false }
+        guard AccessibilityBridge.raise(window: window, ownerPID: pid) else { return false }
 
         if settings.pointerFollowsFocus {
             let target = pointerTarget(forWindow: window, on: display)
@@ -44,8 +35,8 @@ public final class FocusManager {
 
     /// Browsers/chat/docs get whole-window focus only — a page region can't steal it.
     /// Terminals/editors (SupportedPaneApps) get pane-level targeting via AX, falling back
-    /// to a synthetic click at the pane center for the apps that don't expose panes to AX
-    /// ("the one click exception"), unless the user has toggled that fallback off.
+    /// to a synthetic click at the target point for the apps that don't expose panes to AX,
+    /// unless the user has toggled that fallback off.
     private func applyGranularity(window: AXUIElement, pid: pid_t, display: Display) {
         guard let app = NSRunningApplication(processIdentifier: pid),
               SupportedPaneApps.supportsPaneTargeting(bundleIdentifier: app.bundleIdentifier) else {
@@ -55,11 +46,7 @@ public final class FocusManager {
         let point = pointerTarget(forWindow: window, on: display)
         guard let element = AccessibilityBridge.element(atGlobalPoint: point, pid: pid) else { return }
 
-        if AccessibilityBridge.focus(element: element) {
-            return
-        }
-
-        if settings.paneClickFallbackEnabled {
+        if !AccessibilityBridge.focus(element: element), settings.paneClickFallbackEnabled {
             PointerController.synthesizeClick(at: point)
         }
     }

@@ -12,6 +12,7 @@ final class GlanceSwitchEngine: ObservableObject {
     @Published private(set) var isCameraAuthorized = false
     @Published private(set) var degradedDisplays: [Display] = []
     @Published private(set) var hasCalibration = false
+    @Published private(set) var calibrationFailed = false
     @Published private(set) var hasEverFocusedSuccessfully = false
 
     let settings = SettingsStore.shared
@@ -27,9 +28,11 @@ final class GlanceSwitchEngine: ObservableObject {
     private let activityMonitor = ActivityMonitor()
 
     private var clickObserver: Any?
-    private var workspaceObservers: [NSObjectProtocol] = []
+    /// Each observer is stored with its center, because it can only be removed from that one.
+    private var lifecycleObservers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     private var pauseHotkeyMonitor: Any?
     private var driftCheckTimer: Timer?
+    private var accessibilityCheckTimer: Timer?
     private var calibrationStateCancellable: AnyCancellable?
 
     func start() {
@@ -59,11 +62,17 @@ final class GlanceSwitchEngine: ObservableObject {
         registerPauseHotkey()
         calibrationOverlay.bind(to: calibration)
         calibrationStateCancellable = calibration.$state.sink { [weak self] state in
-            if case .finished = state { self?.hasCalibration = true }
+            guard let self else { return }
+            self.calibrationFailed = state == .failed
+            self.hasCalibration = self.mapper.hasCalibration
         }
 
         driftCheckTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             self?.refreshDriftStatus()
+        }
+        // macOS has no public notification for Accessibility changes, so poll.
+        accessibilityCheckTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.refreshAccessibilityStatus()
         }
     }
 
@@ -73,16 +82,18 @@ final class GlanceSwitchEngine: ObservableObject {
         registry.stopObserving()
         if let clickObserver { NSEvent.removeMonitor(clickObserver) }
         if let pauseHotkeyMonitor { NSEvent.removeMonitor(pauseHotkeyMonitor) }
-        workspaceObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        lifecycleObservers.forEach { $0.center.removeObserver($0.token) }
+        lifecycleObservers.removeAll()
         driftCheckTimer?.invalidate()
+        accessibilityCheckTimer?.invalidate()
     }
 
     func togglePause() {
         settings.paused.toggle()
         if settings.paused {
             camera.stop()
-        } else if isCameraAuthorized {
-            camera.start()
+        } else {
+            resumeCameraIfAllowed()
         }
     }
 
@@ -126,36 +137,56 @@ final class GlanceSwitchEngine: ObservableObject {
         degradedDisplays = mapper.degradedDisplays()
     }
 
+    private func refreshAccessibilityStatus() {
+        let trusted = AccessibilityBridge.isTrusted
+        guard trusted != isAccessibilityTrusted else { return }
+        isAccessibilityTrusted = trusted
+
+        // Global key monitors added before access was granted may not receive key events,
+        // which would leave the typing guard and pause hotkey dead. Re-add them.
+        if trusted {
+            activityMonitor.stop()
+            activityMonitor.start()
+            registerPauseHotkey()
+        }
+    }
+
     // MARK: - Lifecycle gating
 
     private func registerLifecycleGating() {
-        let center = DistributedNotificationCenter.default()
-        let lockObserver = center.addObserver(
+        let lockCenter = DistributedNotificationCenter.default()
+        let lockObserver = lockCenter.addObserver(
             forName: Notification.Name("com.apple.screenIsLocked"),
             object: nil, queue: .main
         ) { [weak self] _ in self?.camera.stop() }
-        let unlockObserver = center.addObserver(
+        let unlockObserver = lockCenter.addObserver(
             forName: Notification.Name("com.apple.screenIsUnlocked"),
             object: nil, queue: .main
-        ) { [weak self] _ in
-            guard let self, !self.settings.paused, self.isCameraAuthorized else { return }
-            self.camera.start()
-        }
+        ) { [weak self] _ in self?.resumeCameraIfAllowed() }
 
-        let sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        let sleepObserver = workspaceCenter.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.camera.stop() }
-        let wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+        let wakeObserver = workspaceCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            guard let self, !self.settings.paused, self.isCameraAuthorized else { return }
-            self.camera.start()
-        }
+        ) { [weak self] _ in self?.resumeCameraIfAllowed() }
 
-        workspaceObservers = [lockObserver, unlockObserver, sleepObserver, wakeObserver]
+        lifecycleObservers = [
+            (lockCenter, lockObserver),
+            (lockCenter, unlockObserver),
+            (workspaceCenter, sleepObserver),
+            (workspaceCenter, wakeObserver),
+        ]
+    }
+
+    private func resumeCameraIfAllowed() {
+        guard !settings.paused, isCameraAuthorized else { return }
+        camera.start()
     }
 
     private func registerPauseHotkey() {
+        if let pauseHotkeyMonitor { NSEvent.removeMonitor(pauseHotkeyMonitor) }
         // Matches by typed character (via charactersIgnoringModifiers) rather than a
         // hardcoded physical keyCode, so ⇧⌘G works regardless of keyboard layout. A
         // shipping build should still move to the Carbon RegisterEventHotKey API (or let

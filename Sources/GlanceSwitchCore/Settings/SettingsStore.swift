@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 
 /// All user-tunable knobs from the "debounce / stability" layer, backed by UserDefaults
 /// so they survive relaunches and can be edited from SettingsView without plumbing.

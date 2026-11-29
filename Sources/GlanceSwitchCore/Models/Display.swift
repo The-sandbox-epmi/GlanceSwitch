@@ -2,8 +2,8 @@ import AppKit
 import CoreGraphics
 
 /// Wraps a display with a stable identity we can key calibration/window-memory data on.
-/// CGDirectDisplayID is stable across a session but can change across reboots/reconnects,
-/// which is why CalibrationStore also keys by a human-readable name for recalibration prompts.
+/// CGDirectDisplayID is stable across a session but can change across reboots/reconnects.
+/// `name` is the human-readable label used in recalibration prompts.
 ///
 /// `frame` is in Quartz global-display coordinates (origin top-left, y increasing downward) —
 /// the same space as AXUIElement position/size attributes and CGEvent/CGWarpMouseCursorPosition.
@@ -31,7 +31,7 @@ public struct Display: Identifiable, Hashable {
         }
     }
 
-    /// Nearest display to a point in Quartz global-display coordinates.
+    /// The display containing a point in Quartz global-display coordinates.
     public static func display(containing point: CGPoint, in displays: [Display]) -> Display? {
         displays.first { $0.frame.contains(point) }
     }

@@ -52,8 +52,7 @@ public final class DebounceEngine {
 
     public func setCurrentDisplay(_ display: Display?) {
         currentDisplay = display
-        candidateDisplay = nil
-        candidateSince = nil
+        resetCandidate()
     }
 
     public func tick(pose: PoseSample, now: Date = Date()) -> Decision {
@@ -64,7 +63,9 @@ public final class DebounceEngine {
             return .rejected(reason: .lowConfidence)
         }
 
-        let (nearest, nearestDistance, distanceToCurrent) = mapper.distances(for: pose)
+        guard let (nearest, nearestDistance) = mapper.nearest(to: pose) else {
+            return .rejected(reason: .noCalibration)
+        }
         guard nearestDistance <= farFromAnyScreenDegrees else {
             resetCandidate()
             return .rejected(reason: .farFromAnyScreen)
@@ -93,7 +94,7 @@ public final class DebounceEngine {
         // Hysteresis: the new display must beat the current one by more than the configured
         // margin, not just be nearest — otherwise a pose sitting right on the boundary would
         // flicker focus back and forth every frame.
-        let currentDistance = distanceToCurrent(current)
+        let currentDistance = mapper.distance(from: pose, to: current)
         guard currentDistance - nearestDistance > settings.hysteresisDegrees else {
             resetCandidate()
             return .noChange

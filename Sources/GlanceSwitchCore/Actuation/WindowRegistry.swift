@@ -1,14 +1,13 @@
-import ApplicationServices
 import AppKit
+import ApplicationServices
 import Foundation
 
-/// "Each display remembers the last window used there; if gaze alone can't disambiguate,
-/// it falls back to that window — no synthetic click." This is the bookkeeping behind that.
+/// Remembers the last window used on each display.
 ///
 /// Entries are refreshed on app activation (NSWorkspace) by checking which display the
 /// newly-focused window's frame falls on. AXUIElement references are opaque proxies that
-/// can outlive a closed window, so `resolve` always re-validates by re-reading the window's
-/// frame/role before handing it back.
+/// can outlive a closed window, so `lastWindow(for:)` always re-validates by re-reading
+/// the window's frame before handing it back.
 public final class WindowRegistry {
     private struct Entry {
         let pid: pid_t
@@ -45,12 +44,6 @@ public final class WindowRegistry {
               let frame = AccessibilityBridge.frame(of: window) else { return }
         let center = CGPoint(x: frame.midX, y: frame.midY)
         guard let display = Display.display(containing: center, in: displays) else { return }
-        lastWindowByDisplay[display.id] = Entry(pid: pid, window: window)
-    }
-
-    /// Explicit record hook, used right after FocusManager raises a window so the registry
-    /// is correct even if the NSWorkspace notification lags.
-    public func record(display: Display, pid: pid_t, window: AXUIElement) {
         lastWindowByDisplay[display.id] = Entry(pid: pid, window: window)
     }
 

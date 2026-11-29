@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// "Pointer follows focus: it drags the mouse pointer to the target screen too, so Spaces,
-/// Mission Control, and new-window placement all follow." Uses CGWarpMouseCursorPosition
+/// Moves the mouse pointer to the target screen too, so Spaces, Mission Control, and
+/// new-window placement all follow focus. Uses CGWarpMouseCursorPosition
 /// rather than synthesizing a click/drag event — it relocates the cursor without generating
 /// mouse-moved events that could be mistaken for user input by mouse-priority logic elsewhere.
 public enum PointerController {

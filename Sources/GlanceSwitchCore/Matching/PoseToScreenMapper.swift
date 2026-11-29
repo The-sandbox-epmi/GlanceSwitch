@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// A learned (yaw, pitch) centroid for one display, plus enough bookkeeping to detect
-/// drift ("Focus often misses on DELL U2720Q... Recalibrate").
+/// drift (which triggers the "Recalibrate" prompt in Settings).
 public struct DisplayProfile {
     public let display: Display
     public var centroidYaw: Double
@@ -51,36 +51,38 @@ public final class PoseToScreenMapper {
 
     /// Nearest-centroid prediction. Returns nil if there's no calibration yet.
     public func predict(_ pose: PoseSample) -> Display? {
-        bestCandidate(for: pose)?.display
+        nearest(to: pose)?.display
     }
 
-    /// Distance (degrees) from `pose` to the nearest centroid, and to the current display's
-    /// centroid — DebounceEngine uses the gap between these for hysteresis at boundaries.
-    /// Precondition: `hasCalibration` is true.
-    public func distances(for pose: PoseSample) -> (nearest: Display, nearestDistance: Double, toCurrent: (Display) -> Double) {
-        let best = bestCandidate(for: pose)!
-        return (best.display, best.distance, { [weak self] display in
-            guard let profile = self?.profiles[display.id] else { return .infinity }
-            return Self.distance(pose, profile)
-        })
+    /// Nearest display and its distance (degrees) from `pose`, or nil if there's no calibration yet.
+    public func nearest(to pose: PoseSample) -> (display: Display, distance: Double)? {
+        profiles.values
+            .map { (display: $0.display, distance: Self.distance(pose, $0)) }
+            .min { $0.distance < $1.distance }
+    }
+
+    /// Distance (degrees) from `pose` to `display`'s centroid; infinite if it isn't calibrated.
+    /// DebounceEngine compares this with the nearest distance for hysteresis at boundaries.
+    public func distance(from pose: PoseSample, to display: Display) -> Double {
+        profiles[display.id].map { Self.distance(pose, $0) } ?? .infinity
     }
 
     public var hasCalibration: Bool { !profiles.isEmpty }
 
-    /// "You look where you click": every click on the display you were facing nudges
-    /// that display's centroid toward the pose you had at click time, and flags a miss
-    /// against whichever display the model *would* have predicted if it disagreed.
+    /// You look where you click: every click nudges the clicked display's centroid toward
+    /// the pose you had at click time, and counts as a miss for that display if the model
+    /// would have predicted a different one.
     public func recordClick(display: Display, pose: PoseSample) {
         guard var clickedProfile = profiles[display.id] else { return }
 
-        if let predicted = bestCandidate(for: pose), predicted.display.id != display.id {
+        if let predicted = predict(pose), predicted.id != display.id {
             clickedProfile.recentMisses += 1
         }
         clickedProfile.recentPredictions += 1
         if clickedProfile.recentPredictions > missWindowSize {
             // Keep the miss-rate window rolling rather than averaging over all-time history.
-            clickedProfile.recentMisses = Int(Double(clickedProfile.recentMisses) * 0.5)
-            clickedProfile.recentPredictions = Int(Double(clickedProfile.recentPredictions) * 0.5)
+            clickedProfile.recentMisses = clickedProfile.recentMisses / 2
+            clickedProfile.recentPredictions = clickedProfile.recentPredictions / 2
         }
 
         clickedProfile.centroidYaw += learningRate * (pose.yaw - clickedProfile.centroidYaw)
@@ -95,17 +97,6 @@ public final class PoseToScreenMapper {
         profiles.values
             .filter { $0.recentPredictions >= minimumSamples && $0.missRate >= threshold }
             .map(\.display)
-    }
-
-    private struct Candidate {
-        let display: Display
-        let distance: Double
-    }
-
-    private func bestCandidate(for pose: PoseSample) -> Candidate? {
-        profiles.values
-            .map { Candidate(display: $0.display, distance: Self.distance(pose, $0)) }
-            .min { $0.distance < $1.distance }
     }
 
     private static func distance(_ pose: PoseSample, _ profile: DisplayProfile) -> Double {

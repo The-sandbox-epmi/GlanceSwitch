@@ -16,8 +16,6 @@ public final class CameraCaptureController: NSObject {
     private let outputQueue = DispatchQueue(label: "glanceswitch.camera.output")
     private var isConfigured = false
 
-    public private(set) var isRunning = false
-
     public override init() {
         super.init()
     }
@@ -48,7 +46,6 @@ public final class CameraCaptureController: NSObject {
             if !self.session.isRunning {
                 self.session.startRunning()
             }
-            DispatchQueue.main.async { self.isRunning = true }
         }
     }
 
@@ -60,7 +57,6 @@ public final class CameraCaptureController: NSObject {
             if self.session.isRunning {
                 self.session.stopRunning()
             }
-            DispatchQueue.main.async { self.isRunning = false }
         }
     }
 

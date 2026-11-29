@@ -92,6 +92,17 @@ func testDegradedDisplaysSurfacesHighMissRate() {
     check("left flagged as degraded after repeated misses", degraded.contains { $0.id == left.id })
 }
 
+// MARK: - CalibrationManager
+
+func testCalibrationWithNoSamplesFailsAndKeepsPreviousCalibration() {
+    let mapper = calibratedMapper()
+    let manager = CalibrationManager(mapper: mapper, latestPoseProvider: { nil })
+    // No displays means no samples, without waiting out the per-display timer.
+    manager.start(displays: [])
+    checkEqual("calibration without samples fails", manager.state, .failed)
+    check("previous calibration is kept", mapper.hasCalibration)
+}
+
 // MARK: - DebounceEngine
 
 func testFirstPoseCommitsAfterDwellWithoutHysteresis() {
@@ -190,6 +201,7 @@ testNoCalibrationYieldsNilPrediction()
 testRecordClickRefinesCentroidTowardActualPose()
 testRecordClickAgainstMispredictedDisplayCountsAsMiss()
 testDegradedDisplaysSurfacesHighMissRate()
+testCalibrationWithNoSamplesFailsAndKeepsPreviousCalibration()
 testFirstPoseCommitsAfterDwellWithoutHysteresis()
 testQuickGlanceBelowDwellDoesNotCommit()
 testHysteresisBlocksSwitchNearBoundary()

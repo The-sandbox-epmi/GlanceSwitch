@@ -11,6 +11,8 @@ public final class CalibrationManager: ObservableObject {
         case idle
         case running(display: Display, targetPoint: CGPoint, pointIndex: Int, totalPoints: Int)
         case finished
+        /// No face was seen during the whole run; any previous calibration is kept.
+        case failed
     }
 
     @Published public private(set) var state: State = .idle
@@ -33,6 +35,10 @@ public final class CalibrationManager: ObservableObject {
 
     private func runCalibration(for displays: [Display], displayIndex: Int) {
         guard displayIndex < displays.count else {
+            guard !collected.isEmpty else {
+                state = .failed
+                return
+            }
             mapper.resetCalibration(with: collected)
             state = .finished
             return
