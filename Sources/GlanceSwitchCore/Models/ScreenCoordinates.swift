@@ -13,11 +13,15 @@ import CoreGraphics
 /// this is the only place Cocoa space should leak in or out.
 public enum ScreenCoordinates {
     public static func quartzPoint(fromCocoa point: CGPoint) -> CGPoint {
-        guard let primaryHeight = NSScreen.screens.first?.frame.height else { return point }
-        return CGPoint(x: point.x, y: primaryHeight - point.y)
+        flippedVertically(point)
     }
 
     public static func cocoaPoint(fromQuartz point: CGPoint) -> CGPoint {
+        flippedVertically(point)
+    }
+
+    /// Both conversions are the same flip around the primary display's height.
+    private static func flippedVertically(_ point: CGPoint) -> CGPoint {
         guard let primaryHeight = NSScreen.screens.first?.frame.height else { return point }
         return CGPoint(x: point.x, y: primaryHeight - point.y)
     }

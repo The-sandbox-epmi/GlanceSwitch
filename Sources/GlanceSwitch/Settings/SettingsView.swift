@@ -22,14 +22,12 @@ struct SettingsView: View {
 
             Section("Learning") {
                 Toggle("Refine mapping from clicks", isOn: $settings.onlineLearningEnabled)
-                if !engine.degradedDisplays.isEmpty {
-                    ForEach(engine.degradedDisplays) { display in
-                        HStack {
-                            Text("Focus often misses on \(display.name)")
-                                .foregroundStyle(.orange)
-                            Spacer()
-                            Button("Recalibrate") { engine.runCalibration() }
-                        }
+                ForEach(engine.degradedDisplays) { display in
+                    HStack {
+                        Text("Focus often misses on \(display.name)")
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Button("Recalibrate") { engine.runCalibration() }
                     }
                 }
             }

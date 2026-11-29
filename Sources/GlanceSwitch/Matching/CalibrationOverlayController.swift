@@ -19,7 +19,7 @@ final class CalibrationOverlayController {
 
     private func apply(_ state: CalibrationManager.State) {
         switch state {
-        case .idle, .finished:
+        case .idle, .finished, .failed:
             window?.orderOut(nil)
         case .running(_, let targetPoint, _, _):
             show(at: targetPoint)
@@ -49,10 +49,6 @@ final class CalibrationOverlayController {
 
         window?.setFrameOrigin(CGPoint(x: point.x - dotSize / 2, y: point.y - dotSize / 2))
         window?.orderFrontRegardless()
-    }
-
-    func dismiss() {
-        window?.orderOut(nil)
     }
 }
 

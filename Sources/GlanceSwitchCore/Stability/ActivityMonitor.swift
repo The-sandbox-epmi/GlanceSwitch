@@ -33,8 +33,8 @@ public final class ActivityMonitor {
         mouseMonitor = nil
     }
 
-    /// Separate local tap on left-mouse-up, used only to feed Match's online learning
-    /// ("you look where you click") — distinct from the monitors above because this one
+    /// Separate global monitor on left-mouse-up, used only to feed Match's online learning
+    /// (you look where you click) — distinct from the monitors above because this one
     /// needs the click location, not just the fact that a click happened.
     public static func addClickLocationObserver(_ handler: @escaping (CGPoint) -> Void) -> Any? {
         NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp]) { _ in

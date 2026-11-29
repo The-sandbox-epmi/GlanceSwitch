@@ -52,7 +52,7 @@ struct MenuBarContentView: View {
     }
 }
 
-/// "Debug readouts... yaw −12.4°, pitch 3.1°" — the raw pose signal, shown live.
+/// The raw pose signal, shown live (e.g. yaw −12.4°, pitch 3.1°).
 private struct PoseDebugRow: View {
     let pose: PoseSample?
 
@@ -92,6 +92,9 @@ private struct OnboardingHintRow: View {
     }
 
     private var hint: String? {
+        if engine.calibrationFailed {
+            return "Calibration didn't see your face. Check the camera and lighting, then run it again."
+        }
         if engine.hasEverFocusedSuccessfully {
             return nil
         }

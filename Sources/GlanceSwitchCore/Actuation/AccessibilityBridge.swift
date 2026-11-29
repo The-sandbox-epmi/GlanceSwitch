@@ -1,5 +1,5 @@
-import ApplicationServices
 import AppKit
+import ApplicationServices
 import Foundation
 
 /// Thin wrapper around the raw Accessibility (AX) API calls Type needs. Kept separate from
@@ -19,17 +19,12 @@ public enum AccessibilityBridge {
 
     public static func windows(forPID pid: pid_t) -> [AXUIElement] {
         let app = AXUIElementCreateApplication(pid)
-        var value: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
-        guard result == .success, let windows = value as? [AXUIElement] else { return [] }
-        return windows
+        return copyAttribute(kAXWindowsAttribute, of: app) as? [AXUIElement] ?? []
     }
 
     public static func focusedWindow(forPID pid: pid_t) -> AXUIElement? {
         let app = AXUIElementCreateApplication(pid)
-        var value: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
-        guard result == .success, let value else { return nil }
+        guard let value = copyAttribute(kAXFocusedWindowAttribute, of: app) else { return nil }
         return (value as! AXUIElement)
     }
 
@@ -47,10 +42,8 @@ public enum AccessibilityBridge {
     }
 
     public static func frame(of window: AXUIElement) -> CGRect? {
-        var positionValue: CFTypeRef?
-        var sizeValue: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &positionValue) == .success,
-              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sizeValue) == .success else {
+        guard let positionValue = copyAttribute(kAXPositionAttribute, of: window),
+              let sizeValue = copyAttribute(kAXSizeAttribute, of: window) else {
             return nil
         }
         var origin = CGPoint.zero
@@ -77,5 +70,11 @@ public enum AccessibilityBridge {
     @discardableResult
     public static func focus(element: AXUIElement) -> Bool {
         AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
+    }
+
+    private static func copyAttribute(_ attribute: String, of element: AXUIElement) -> CFTypeRef? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value
     }
 }
