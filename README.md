@@ -87,7 +87,6 @@ but really
 It's not perfect:
 
 - you have to calibrate again every time you open it
-- the camera turns on when the app opens, even if you paused it before quitting
 - calibration might crash if your screens are diagonal (lined up at an edge but touching only at a corner, or not at all)
 - you can't cancel calibration once it starts
 - if it only saw your face for some screens, it can't switch to the others until you recalibrate
