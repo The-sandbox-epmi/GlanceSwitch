@@ -20,17 +20,14 @@ public final class CameraCaptureController: NSObject {
         super.init()
     }
 
-    public func requestAccessAndStart(completion: @escaping (Bool) -> Void) {
+    /// Asks for camera access without starting the camera; the caller decides when to `start()`.
+    public func requestAccess(completion: @escaping (Bool) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            start()
             completion(true)
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                DispatchQueue.main.async {
-                    if granted { self?.start() }
-                    completion(granted)
-                }
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async { completion(granted) }
             }
         default:
             completion(false)

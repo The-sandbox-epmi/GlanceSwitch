@@ -44,8 +44,9 @@ final class GlanceSwitchEngine: ObservableObject {
             AccessibilityBridge.requestTrust()
         }
 
-        camera.requestAccessAndStart { [weak self] granted in
+        camera.requestAccess { [weak self] granted in
             self?.isCameraAuthorized = granted
+            self?.resumeCameraIfAllowed()
         }
 
         activityMonitor.onKeyActivity = { [weak self] in self?.debounce.markKeystroke() }
